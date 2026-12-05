@@ -1,0 +1,12 @@
+# Your settings and assets — never committed
+/config.php
+/custom/
+
+# Audio, generated covers and runtime state
+/sets/*
+!/sets/.gitkeep
+/covers/*
+!/covers/.gitkeep
+
+.DS_Store
+Thumbs.db
