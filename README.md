@@ -23,15 +23,35 @@ no database, no build step, no account on someone else's platform.
 - **German and English** – picked from the browser language, switchable in the footer, or fixed in the config.
 - **Accurate lengths** – MP3 length is read from the frame headers in PHP; other formats via `ffprobe` if installed.
 - **Private by default** – no tracking, no external requests (fonts are bundled), no cookies except the optional language choice.
-
-## Requirements
-
-- PHP 8.0 or newer
-- A web server that serves static files normally (Apache, nginx, Caddy …) – seeking uses HTTP range requests, which they all support
-- HTTPS for installing the app, sharing and lock-screen controls
-- Optional: **FFmpeg** (`ffmpeg` + `ffprobe`) for embedded covers and lengths of non-MP3 files, **PHP GD** for compact share images
+- **Docker or classic** – ready-made image for amd64/arm64, or just PHP on any web server.
 
 ## Installation
+
+Two ways, same code – pick what fits your server.
+
+### Option A: Docker
+
+```bash
+mkdir set-player && cd set-player
+curl -O https://raw.githubusercontent.com/bastelpingu/set-player/main/docker-compose.yml
+nano docker-compose.yml   # at least SET_DJ_NAME and SET_SITE_URL
+mkdir sets                # put your recordings in here
+docker compose up -d
+```
+
+Open `http://<server>:8080`. The image (`ghcr.io/bastelpingu/set-player`, amd64 + arm64, e.g. Raspberry Pi)
+already contains PHP, Apache, FFmpeg and GD. Generated covers live in the `covers` volume, your audio is
+mounted read-only. To build the image yourself, clone this repository and replace `image:` with `build: .`
+in `docker-compose.yml`.
+
+For HTTPS put it behind your usual reverse proxy (Caddy, Traefik, Nginx Proxy Manager …) and set
+`SET_SITE_URL` to the public address – link previews need it.
+
+### Option B: classic web server
+
+Requirements: PHP 8.0+, any web server that serves static files normally (Apache, nginx, Caddy …),
+HTTPS for installing the app and sharing. Optional: **FFmpeg** (`ffmpeg` + `ffprobe`) for embedded covers
+and lengths of non-MP3 files, **PHP GD** for compact share images.
 
 1. Copy the files into a folder of your web server, e.g. `/var/www/sets/`.
 2. Create your settings:
@@ -62,23 +82,24 @@ Renaming a file changes its link, so links that were already shared will show "s
 
 ## Configuration
 
-All settings live in `config.php` (see [`config.example.php`](config.example.php)). It is ignored by git,
-so `git pull` never overwrites it.
+Classic install: `config.php` (see [`config.example.php`](config.example.php)) – ignored by git, so
+`git pull` never overwrites it. Docker: the environment variables in `docker-compose.yml`.
+If both are set, the environment variable wins.
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `$DJ_NAME` | `'DJ Name'` | Name in the header, app name and lock screen |
-| `$BRAND_NAME` | `''` | Optional "crafted by" chip in the footer |
-| `$SITE_URL` | detected | Public HTTPS URL of the folder (with trailing `/`), used for link previews |
-| `$LANGUAGE` | `'auto'` | `'auto'`, `'de'` or `'en'` |
-| `$DEFAULT_LANGUAGE` | `'en'` | Fallback with `'auto'`, also for link-preview crawlers |
-| `$TIMEZONE` | `'UTC'` | Time zone for upload dates |
-| `$OG_IMAGE` | `'og-set.jpg'` | Share image for the homepage and sets without cover, e.g. `'custom/og.jpg'` |
-| `$TITLE_CASE` | `true` | Automatic capitalization of titles |
-| `$TITLE_KEEP` | `[]` | Fixed spellings, e.g. `['dr.vogel' => 'Dr. Vogel']` |
-| `$TITLE_UPPER` | `['dj', 'b2b', …]` | Words always written in capitals |
+| config.php | Docker | Default | Meaning |
+|---|---|---|---|
+| `$DJ_NAME` | `SET_DJ_NAME` | `DJ Name` | Name in the header, app name and lock screen |
+| `$BRAND_NAME` | `SET_BRAND_NAME` | – | Optional "crafted by" chip in the footer |
+| `$SITE_URL` | `SET_SITE_URL` | detected | Public HTTPS URL (with trailing `/`), used for link previews |
+| `$LANGUAGE` | `SET_LANGUAGE` | `auto` | `auto`, `de` or `en` |
+| `$DEFAULT_LANGUAGE` | `SET_DEFAULT_LANGUAGE` | `en` | Fallback with `auto`, also for link-preview crawlers |
+| `$TIMEZONE` | `SET_TIMEZONE` (or `TZ`) | `UTC` | Time zone for upload dates |
+| `$OG_IMAGE` | `SET_OG_IMAGE` | `og-set.jpg` | Share image for the homepage and sets without cover, e.g. `custom/og.jpg` |
+| `$TITLE_CASE` | `SET_TITLE_CASE` | `true` | Automatic capitalization of titles |
+| `$TITLE_KEEP` | `SET_TITLE_KEEP` | – | Fixed spellings; Docker: `dr.vogel=Dr. Vogel,nova` |
+| `$TITLE_UPPER` | `SET_TITLE_UPPER` | `dj,b2b,mc,vip,edm` | Words always written in capitals |
 
-Put your own images (e.g. a personal share image) into `custom/` – that folder is ignored by git too.
+Own images (e.g. a personal share image) go into `custom/` – ignored by git; with Docker mount it as a volume.
 
 ## Languages
 
@@ -88,11 +109,8 @@ copy a block, translate it and add the code to `SET_LANGUAGES`. Pull requests we
 
 ## Updating
 
-```bash
-git pull
-```
-
-Your `config.php`, `custom/`, `sets/` and `covers/` stay untouched. The app shell is cached by a service
+Docker: `docker compose pull && docker compose up -d`. Classic: `git pull` (or copy the new files).
+Your settings, `custom/`, `sets/` and `covers/` stay untouched. The app shell is cached by a service
 worker; it updates itself on the next visit without interrupting a running set.
 
 ## License

@@ -1,11 +1,6 @@
 <?php
-/* Web app manifest built from config.php, so the installed app carries your name. */
-$DJ_NAME = 'DJ Name';
-$LANGUAGE = 'auto';
-$DEFAULT_LANGUAGE = 'en';
-if (is_file(__DIR__ . '/config.php')) {
-    require __DIR__ . '/config.php';
-}
+/* Web app manifest built from the settings, so the installed app carries your name. */
+require __DIR__ . '/settings.php';
 require_once __DIR__ . '/i18n.php';
 $basePath = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/') . '/';
 $lang = set_pick_language((string) $LANGUAGE, (string) $DEFAULT_LANGUAGE, $basePath);

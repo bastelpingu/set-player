@@ -4,7 +4,8 @@
  *
  * Copy this file to config.php and adjust it. config.php is not tracked by git,
  * so updates never overwrite your settings. Everything you leave out keeps the
- * default from index.php.
+ * default from settings.php. With Docker use the SET_* environment variables
+ * in docker-compose.yml instead (they win over config.php).
  */
 
 /* Name shown in the header, the app name and the lock-screen controls. */

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 — 2026-12-07
+- Docker: image with PHP, Apache, FFmpeg and GD (`ghcr.io/bastelpingu/set-player`, amd64 + arm64),
+  `docker-compose.yml`, built by GitHub Actions for every version tag.
+- All settings can also come from `SET_*` environment variables (they win over `config.php`).
+- Settings are loaded in one place (`settings.php`); the language cookie is marked secure behind an HTTPS proxy.
+
 ## 2.1.0 — 2026-12-05
 - German and English interface: browser language, DE · EN switch in the footer, or fixed in the config.
 - Settings moved to `config.php` (not tracked by git); `config.example.php` documents them.

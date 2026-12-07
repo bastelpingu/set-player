@@ -151,7 +151,7 @@ function set_texts(string $lang): array
  * (remembered in a cookie), then the cookie, then the browser's Accept-Language,
  * then $default (also used by link-preview crawlers that send no language).
  */
-function set_pick_language(string $setting, string $default, string $cookiePath): string
+function set_pick_language(string $setting, string $default, string $cookiePath, ?bool $secure = null): string
 {
     if (in_array($setting, SET_LANGUAGES, true)) {
         return $setting;
@@ -161,7 +161,7 @@ function set_pick_language(string $setting, string $default, string $cookiePath)
     if (is_string($requested) && in_array($requested, SET_LANGUAGES, true)) {
         if (!headers_sent()) {
             setcookie('set_lang', $requested, ['expires' => time() + 31536000, 'path' => $cookiePath,
-                'secure' => set_is_https(), 'httponly' => true, 'samesite' => 'Lax']);
+                'secure' => $secure ?? set_is_https(), 'httponly' => true, 'samesite' => 'Lax']);
         }
         return $requested;
     }

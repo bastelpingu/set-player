@@ -1,4 +1,4 @@
-/* Set Player 2.1.0 — native audio stays outside the service worker cache. */
+/* Set Player 2.2.0 — native audio stays outside the service worker cache. */
 (function () {
   'use strict';
 

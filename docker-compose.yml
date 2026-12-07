@@ -1,0 +1,26 @@
+# Set Player with Docker:  docker compose up -d   →  http://localhost:8080
+services:
+  set-player:
+    image: ghcr.io/bastelpingu/set-player:latest
+    # build: .            # instead of "image": build it yourself from this folder
+    container_name: set-player
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      SET_DJ_NAME: "DJ Name"
+      SET_SITE_URL: ""                    # public URL with trailing slash, e.g. https://sets.example.com/
+      SET_LANGUAGE: "auto"                # auto, de or en
+      SET_DEFAULT_LANGUAGE: "en"
+      SET_TIMEZONE: "Europe/Zurich"
+      # SET_BRAND_NAME: ""                # optional "crafted by" chip in the footer
+      # SET_OG_IMAGE: "custom/og.jpg"     # own share image (1200 × 630), see volumes
+      # SET_TITLE_KEEP: "dr.vogel=Dr. Vogel,nova"
+      # SET_TITLE_CASE: "true"
+    volumes:
+      - ./sets:/var/www/html/sets:ro      # your audio files (+ covers with the same name)
+      - covers:/var/www/html/covers       # generated covers and state
+      # - ./custom:/var/www/html/custom:ro
+
+volumes:
+  covers:

@@ -1,0 +1,10 @@
+.git
+.github
+docs
+sets/*
+covers/*
+custom
+config.php
+*.md
+docker-compose.yml
+.dockerignore

@@ -6,45 +6,27 @@
  * This script serves the player UI and answers ?list=1 with the set list as JSON.
  * Audio files are served directly by the web server, so HTTP Range / seeking just works.
  *
- * Settings live in config.php (copy config.example.php). Texts live in i18n.php.
+ * Settings: config.php (classic) or SET_* environment variables (Docker), see settings.php.
+ * Texts live in i18n.php.
  * Version history: CHANGELOG.md.
  */
 
-/* ----------------------------- defaults ----------------------------- */
-/* Do not edit here: put your own values into config.php. */
-$DJ_NAME          = 'DJ Name';
-$BRAND_NAME       = '';
-$SITE_URL         = '';
-$LANGUAGE         = 'auto';
-$DEFAULT_LANGUAGE = 'en';
-$TIMEZONE         = 'UTC';
-$OG_IMAGE         = 'og-set.jpg';
-$TITLE_CASE       = true;
-$TITLE_KEEP       = [];
-$TITLE_UPPER      = ['dj', 'b2b', 'mc', 'vip', 'edm'];
-$SETS_DIR    = __DIR__ . '/sets';
-$SETS_URL    = 'sets';
-$AUDIO_EXT   = ['mp3', 'm4a', 'mp4', 'aac', 'ogg', 'opus', 'flac', 'wav'];
-$IMAGE_EXT   = ['jpg', 'jpeg', 'png', 'webp'];
-$COVER_DIR   = __DIR__ . '/covers';
-$COVER_URL   = 'covers';
-$STATE_DIR   = $COVER_DIR . '/.set-state';
-if (is_file(__DIR__ . '/config.php')) {
-    require __DIR__ . '/config.php';
-}
-$APP_VERSION = '2.1.0';   // bump together with VERSION in sw.js
+/* Settings: defaults, config.php, then SET_* environment variables (Docker). */
+require __DIR__ . '/settings.php';
+$APP_VERSION = '2.2.0';   // bump together with VERSION in sw.js
 require_once __DIR__ . '/set_helpers.php';
 require_once __DIR__ . '/i18n.php';
 
 $basePath = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/') . '/';
 if ($SITE_URL === '') {
-    // Detected from the request; set $SITE_URL in config.php for stable link previews.
+    // Detected from the request; set $SITE_URL / SET_SITE_URL for stable link previews (required behind a reverse proxy).
     $host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string) ($_SERVER['HTTP_HOST'] ?? 'localhost'));
     $SITE_URL = (set_is_https() ? 'https://' : 'http://') . $host . $basePath;
 }
 $SITE_URL = rtrim($SITE_URL, '/') . '/';
 $OG_IMAGE = ltrim(str_replace('..', '', (string) $OG_IMAGE), '/');
-$lang = set_pick_language((string) $LANGUAGE, (string) $DEFAULT_LANGUAGE, $basePath);
+$lang = set_pick_language((string) $LANGUAGE, (string) $DEFAULT_LANGUAGE, $basePath,
+    set_is_https() || str_starts_with($SITE_URL, 'https://'));
 $T = set_texts($lang);
 $t = static fn(string $key, ...$args): string => $args ? vsprintf($T[$key], $args) : $T[$key];
 
