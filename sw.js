@@ -1,6 +1,6 @@
-/* Set Player 2.2.0: app shell only. Audio, covers and the list API use the network directly. */
+/* Set Player 2.2.1: app shell only. Audio, covers and the list API use the network directly. */
 'use strict';
-const VERSION = '2.2.0';   // keep equal to $APP_VERSION in index.php
+const VERSION = '2.2.1';   // keep equal to $APP_VERSION in index.php
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'dj-shell-' + encodeURIComponent(ROOT.pathname) + '-';
 const CACHE = PREFIX + VERSION;

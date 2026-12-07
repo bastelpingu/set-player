@@ -417,8 +417,9 @@ function set_find_binary(string $name): ?string
 }
 
 function set_extract_cover(string $binary, string $source, string $target, float $seconds,
-    int $quality = 3, bool $square = false): bool
+    int $quality = 3, bool $square = false, ?bool &$timedOutResult = null): bool
 {
+    $timedOutResult = false;
     $filter = 'scale=640:640:force_original_aspect_ratio=decrease';
     if ($square) {
         $filter .= ',pad=640:640:(ow-iw)/2:(oh-ih)/2:color=0x0b0910,setsar=1';
@@ -459,6 +460,7 @@ function set_extract_cover(string $binary, string $source, string $target, float
     } while (true);
     $closed = proc_close($process);
     $exitCode = $state['exitcode'] >= 0 ? $state['exitcode'] : $closed;
+    $timedOutResult = $timedOut;
     if ($timedOut || $exitCode !== 0) {
         return false;
     }
@@ -475,6 +477,9 @@ function set_cached_cover(string $source, string $filename, array $stat, string 
         . '|' . $stat['size']), 0, 40);
     $imagePath = $directory . '/' . $key . '.jpg';
     $missingPath = $directory . '/' . $key . '.missing';
+    // Timeouts are not "no artwork": slow hosts (Raspberry Pi, NAS, network shares, a cold
+    // container) get more time on the next poll and only give up after a few tries.
+    $slowPath = $directory . '/' . $key . '.slow';
     $result = ['cover' => null, 'cover_pending' => false];
     if (is_file($imagePath) && @filesize($imagePath) > 0) {
         $result['cover'] = $url . '/' . $key . '.jpg';
@@ -491,10 +496,18 @@ function set_cached_cover(string $source, string $filename, array $stat, string 
         return $result;
     }
     if (!is_writable($directory)) {
+        static $warned = false;
+        if (!$warned) {
+            $warned = true;
+            error_log('Set Player: cannot write to ' . $directory
+                . ' – embedded covers are skipped. Make it writable for the web server user.');
+        }
         return $result;
     }
     $result['cover_pending'] = true;
-    if ($deadline - microtime(true) < 0.15) {
+    $attempts = is_file($slowPath) ? max(0, (int) @file_get_contents($slowPath)) : 0;
+    $needed = $attempts > 0 ? 1.0 : 0.15;   // a retry after a timeout needs a real time slot
+    if ($deadline - microtime(true) < $needed) {
         return $result;
     }
     // One extraction per app at a time, including requests from different visitors.
@@ -525,14 +538,29 @@ function set_cached_cover(string $source, string $filename, array $stat, string 
             $result['cover_pending'] = false;
             return $result;
         }
+        $timedOut = false;
         $ok = set_extract_cover($ffmpeg, $source, $temporary,
-            min(1.5, max(0.05, $deadline - microtime(true) - 0.05)));
+            min($attempts > 0 ? 2.9 : 1.5, max(0.05, $deadline - microtime(true) - 0.05)),
+            3, false, $timedOut);
         if ($ok) {
             @chmod($temporary, 0644);
             if (@rename($temporary, $imagePath)) {
                 $result['cover'] = $url . '/' . $key . '.jpg';
                 @unlink($missingPath);
             }
+            @unlink($slowPath);
+        } elseif ($timedOut && $attempts + 1 < 4) {
+            // Try again with more time on the next poll of the player.
+            @file_put_contents($slowPath, (string) ($attempts + 1));
+            return $result;
+        } elseif ($timedOut) {
+            // Still too slow: pause for one hour instead of the 24 h used for "no artwork".
+            if (@file_put_contents($temporary, 'timeout') !== false) {
+                @chmod($temporary, 0644);
+                @rename($temporary, $missingPath);
+                @touch($missingPath, time() - 86400 + 3600);
+            }
+            @unlink($slowPath);
         } else {
             // Publish the negative cache atomically too. Never publish a partial JPEG.
             if (@file_put_contents($temporary, (string) time()) !== false) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1 — 2026-12-07
+- Embedded covers on slow hosts (Raspberry Pi, NAS, network shares, a freshly started container):
+  a timeout of FFmpeg is no longer cached as "no artwork" for 24 h. The next poll retries with more
+  time; after four timeouts it pauses for one hour.
+- A clear log message when the covers folder is not writable (embedded covers were skipped silently).
+
 ## 2.2.0 — 2026-12-07
 - Docker: image with PHP, Apache, FFmpeg and GD (`ghcr.io/bastelpingu/set-player`, amd64 + arm64),
   `docker-compose.yml`, built by GitHub Actions for every version tag.
