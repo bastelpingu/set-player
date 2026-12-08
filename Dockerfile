@@ -16,8 +16,10 @@ RUN chmod +x /usr/local/bin/set-player-entrypoint
 
 COPY . /var/www/html/
 RUN rm -rf /var/www/html/docker /var/www/html/Dockerfile \
- && mkdir -p /var/www/html/sets /var/www/html/covers /var/www/html/custom \
- && chown www-data:www-data /var/www/html/covers
+ && mkdir -p /var/www/html/sets /var/www/html/covers /var/www/html/custom /var/www/html/cover-cache \
+ && chown www-data:www-data /var/www/html/covers /var/www/html/cover-cache
+
+VOLUME ["/var/www/html/cover-cache"]
 
 EXPOSE 80
 HEALTHCHECK --interval=60s --timeout=5s --start-period=10s \

@@ -13,7 +13,7 @@
 
 /* Settings: defaults, config.php, then SET_* environment variables (Docker). */
 require __DIR__ . '/settings.php';
-$APP_VERSION = '2.2.1';   // bump together with VERSION in sw.js
+$APP_VERSION = '2.2.2';   // bump together with VERSION in sw.js
 require_once __DIR__ . '/set_helpers.php';
 require_once __DIR__ . '/i18n.php';
 

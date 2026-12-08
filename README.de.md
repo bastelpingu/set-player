@@ -44,6 +44,11 @@ Raspberry Pi) enthält PHP, Apache, FFmpeg und GD. Erzeugte Covers liegen im Vol
 Audiodateien werden nur lesend eingebunden. Wer das Image selbst bauen will: Repo klonen und in
 `docker-compose.yml` `image:` durch `build: .` ersetzen.
 
+**Audio auf einem NAS?** `sets` nur lesend einbinden und für erzeugte Covers und die Upload-Historie
+das benannte Volume `covers` aus dem Beispiel verwenden. Falls Apache in einen bestehenden
+`covers`-Mount keine Covers schreiben kann, meldet der Container den Grund im Log und legt Covers,
+Upload-Historie und Längen-Zwischenspeicher in einem lokalen Docker-Volume ab.
+
 Für HTTPS hinter den gewohnten Reverse Proxy stellen (Caddy, Traefik, Nginx Proxy Manager …) und
 `SET_SITE_URL` auf die öffentliche Adresse setzen – die Link-Vorschauen brauchen sie.
 

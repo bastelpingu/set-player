@@ -44,6 +44,11 @@ already contains PHP, Apache, FFmpeg and GD. Generated covers live in the `cover
 mounted read-only. To build the image yourself, clone this repository and replace `image:` with `build: .`
 in `docker-compose.yml`.
 
+**Audio on a NAS?** Keep `sets` mounted read-only and use the named `covers` volume from the example
+for generated covers and upload history. If an existing `covers` mount prevents Apache from writing
+covers, the container logs the reason and keeps generated covers, upload history and the length
+cache in a local Docker volume instead.
+
 For HTTPS put it behind your usual reverse proxy (Caddy, Traefik, Nginx Proxy Manager …) and set
 `SET_SITE_URL` to the public address – link previews need it.
 

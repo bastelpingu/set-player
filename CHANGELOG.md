@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2 — 2026-12-08
+- Docker: when Apache cannot write to a mounted covers directory (e.g. a NAS share), generated covers,
+  upload history and the length cache use a local Docker volume automatically. Apache always runs
+  as www-data. Existing NAS mounts work with the updated image; a readable upload history is copied over.
+
 ## 2.2.1 — 2026-12-07
 - Embedded covers on slow hosts (Raspberry Pi, NAS, network shares, a freshly started container):
   a timeout of FFmpeg is no longer cached as "no artwork" for 24 h. The next poll retries with more

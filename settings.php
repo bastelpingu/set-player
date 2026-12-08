@@ -83,3 +83,12 @@ if (is_file(__DIR__ . '/config.php')) {
 })();
 
 $STATE_DIR = $COVER_DIR . '/.set-state';
+
+// The Docker entrypoint sets this when the regular cover mount cannot be written.
+// Upload history and the length cache move along: an unwritable state folder would mean
+// re-reading every MP3 on every list request.
+if (getenv('SET_PLAYER_LOCAL_COVERS') === '1') {
+    $COVER_DIR = __DIR__ . '/cover-cache';
+    $COVER_URL = 'cover-cache';
+    $STATE_DIR = $COVER_DIR . '/.set-state';
+}

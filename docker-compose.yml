@@ -19,7 +19,7 @@ services:
       # SET_TITLE_CASE: "true"
     volumes:
       - ./sets:/var/www/html/sets:ro      # your audio files (+ covers with the same name)
-      - covers:/var/www/html/covers       # generated covers and state
+      - covers:/var/www/html/covers       # local volume for generated covers and upload history
       # - ./custom:/var/www/html/custom:ro
 
 volumes:
