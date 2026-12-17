@@ -13,14 +13,16 @@ services:
       SET_LANGUAGE: "auto"                # auto, de or en
       SET_DEFAULT_LANGUAGE: "en"
       SET_TIMEZONE: "Europe/Zurich"
-      # SET_BRAND_NAME: ""                # optional "crafted by" chip in the footer
+      # SET_BRAND_NAME: "bastelpingu"     # GitHub link, other name for plain text, "" to hide
       # SET_OG_IMAGE: "custom/og.jpg"     # own share image (1200 × 630), see volumes
       # SET_TITLE_KEEP: "dr.vogel=Dr. Vogel,nova"
       # SET_TITLE_CASE: "true"
     volumes:
       - ./sets:/var/www/html/sets:ro      # your audio files (+ covers with the same name)
       - covers:/var/www/html/covers       # local volume for generated covers and upload history
+      - cover_cache:/var/www/html/cover-cache  # persistent fallback for an unwritable covers mount
       # - ./custom:/var/www/html/custom:ro
 
 volumes:
+  cover_cache:
   covers:

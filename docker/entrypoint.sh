@@ -33,9 +33,8 @@ covers_writable() {
 }
 
 mkdir -p "$covers" 2>/dev/null || true
+# A bind mount can be a NAS share. Do not change ownership or permissions on the host.
 if covers_writable "$covers"; then
-    :
-elif [ "$uid" = 0 ] && chown -h www-data:www-data "$covers" 2>/dev/null && covers_writable "$covers"; then
     :
 elif covers_writable "$local_covers"; then
     export SET_PLAYER_LOCAL_COVERS=1

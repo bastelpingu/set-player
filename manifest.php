@@ -18,8 +18,8 @@ echo json_encode([
     'id' => './',
     'display' => 'standalone',
     'orientation' => 'portrait',
-    'background_color' => '#0b0910',
-    'theme_color' => '#0b0910',
+    'background_color' => '#111214',
+    'theme_color' => '#111214',
     'lang' => $T['html_lang'],
     'icons' => [
         ['src' => 'icon-192.png', 'sizes' => '192x192', 'type' => 'image/png'],

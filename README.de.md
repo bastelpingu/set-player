@@ -1,78 +1,81 @@
 # Set Player
 
-**Ein selbst gehosteter Web-Player für DJ-Sets.** Aufnahmen in einen Ordner legen, Link teilen –
-ohne Datenbank, ohne Build-Schritt, ohne Konto auf einer fremden Plattform.
+[**Live-Demo**](https://set.bastelpingu.cc/) · [Installation](#installation) · [Aktualisieren](#aktualisieren) · [Änderungen](CHANGELOG.md) · [English](README.md)
 
-[English](README.md) · **Deutsch**
+**Deine DJ-Sets auf deinem eigenen Server.** Lege Aufnahmen in `sets/` ab und teile den Link zu einem Set. Der Player liest die Dateien direkt aus dem Ordner. Du brauchst weder eine Datenbank noch einen Build-Schritt.
 
 <p align="center">
-  <img src="docs/screenshot-desktop.jpg" alt="Set Player am Desktop (englische Oberfläche)" width="72%">
-  &nbsp;
-  <img src="docs/screenshot-mobile.jpg" alt="Set Player auf dem Handy" width="22%">
+  <a href="docs/screenshot-desktop.jpg"><img src="docs/screenshot-desktop.jpg" width="68%" alt="Desktop mit Schallplatte, Tonarm und zehn DJ-Sets"></a>
+  <a href="docs/screenshot-mobile.jpg"><img src="docs/screenshot-mobile.jpg" width="29%" alt="Handy mit Winter Is Here!, Set-Liste und Wiedergabesteuerung"></a>
 </p>
 
 ## Funktionen
 
-- **Ordner rein, Player raus** – jede Audiodatei in `sets/` wird ein Set (MP3, M4A, AAC, OGG, Opus, FLAC, WAV, MP4).
-- **Drehende Cover-Scheibe** – das Artwork dreht sich beim Abspielen wie eine Platte; ohne Cover gibt es die klassische Vinyl-Optik.
-- **Covers automatisch** – ein Bild neben der Datei (`set.mp3` + `set.jpg`) oder das in der Datei eingebettete Artwork (braucht FFmpeg).
-- **Läuft im Hintergrund** – Steuerung über Sperrbildschirm und Kopfhörer (Media Session), Sprünge ±15/30 s, als App installierbar (PWA).
-- **Merkt sich die Position** – pro Set, im Browser der Hörer.
-- **Übersteht Anrufe und Bluetooth-Wechsel** – baut die Audioausgabe neu auf, wenn ein Anruf oder der Wechsel zwischen Auto und Kopfhörer den Browser stumm zurücklässt.
-- **Link-Vorschau pro Set** – WhatsApp, Telegram, Signal & Co. zeigen Cover, Titel, Länge und Datum, direkt vom Server erzeugt.
-- **Deutsch und Englisch** – nach Browsersprache, umschaltbar im Footer oder fest in der Konfiguration.
-- **Genaue Längen** – MP3-Längen liest PHP direkt aus den Frame-Headern; andere Formate über `ffprobe`, falls installiert.
-- **Privat** – kein Tracking, keine externen Anfragen (Schriften liegen bei), kein Cookie ausser der optionalen Sprachwahl.
-- **Docker oder klassisch** – fertiges Image für amd64/arm64 oder einfach PHP auf einem beliebigen Webserver.
+- **Plattenspieler** – Das Cover dreht sich bis zum Rand der Platte. Der Tonarm folgt der Wiedergabe. Fehlt das Cover, erscheint eine schwarze Platte mit orangefarbenem Etikett. Die Einstellung für reduzierte Bewegung wird berücksichtigt.
+- **Lange Sets** – Der orange Balken zeigt die Hörposition auch in der Pause und beim Spulen. Springe 15 Sekunden zurück oder 30 Sekunden vor. Der Browser merkt sich die Position pro Set.
+- **Suche** – Filtere die Liste nach Titel oder Datum, während die Musik weiterläuft.
+- **Teilen** – Jedes Set hat einen eigenen Link. Für WhatsApp, Telegram und Signal liefert der Server Titel, Dauer, Datum und ein kompaktes Vorschaubild. Im Player bleibt das Original sichtbar.
+- **Unterwegs** – Installiere den Player über HTTPS als Web-App. Unterstützte Browser zeigen die Steuerung auch auf dem Sperrbildschirm und reagieren auf Headset-Tasten.
+- **Sprache und Datenschutz** – Deutsch und Englisch, lokal eingebundene Schriften und kein Tracking. Nur die manuelle Sprachwahl verwendet ein Cookie.
+
+Der Player erkennt MP3, M4A, AAC, OGG, Opus, FLAC, WAV und MP4. Welche Formate sich abspielen lassen, hängt vom Browser ab.
 
 ## Installation
 
-Zwei Wege, derselbe Code – nimm, was zu deinem Server passt.
+Nutze das fertige Docker-Image für amd64 oder arm64 oder installiere die PHP-Dateien direkt auf deinem Webserver. Beide Varianten verwenden denselben Player.
 
-### Variante A: Docker
+### Docker
+
+Für eine neue Installation brauchst du Docker mit Compose. Trage im Editor deinen Namen unter `SET_DJ_NAME` und die öffentliche Adresse mit abschliessendem Schrägstrich unter `SET_SITE_URL` ein.
 
 ```bash
-mkdir set-player && cd set-player
-curl -O https://raw.githubusercontent.com/bastelpingu/set-player/main/docker-compose.yml
-nano docker-compose.yml   # mindestens SET_DJ_NAME und SET_SITE_URL
-mkdir sets                # hier kommen die Aufnahmen rein
+mkdir -p set-player && cd set-player
+curl -fsSLO https://raw.githubusercontent.com/bastelpingu/set-player/main/docker-compose.yml
+mkdir -p sets
+nano docker-compose.yml
+docker compose config -q
+docker compose pull
 docker compose up -d
+docker compose ps
 ```
 
-Dann `http://<server>:8080` öffnen. Das Image (`ghcr.io/bastelpingu/set-player`, amd64 + arm64, z. B.
-Raspberry Pi) enthält PHP, Apache, FFmpeg und GD. Erzeugte Covers liegen im Volume `covers`, die
-Audiodateien werden nur lesend eingebunden. Wer das Image selbst bauen will: Repo klonen und in
-`docker-compose.yml` `image:` durch `build: .` ersetzen.
+Lege deine Aufnahmen in `sets/` und öffne `http://<server>:8080/`. Unter `/?list=1` siehst du die erkannten Sets. Das Image enthält Apache, PHP, GD und FFmpeg. Für HTTPS kannst du einen Reverse Proxy davorschalten.
 
-**Audio auf einem NAS?** `sets` nur lesend einbinden und für erzeugte Covers und die Upload-Historie
-das benannte Volume `covers` aus dem Beispiel verwenden. Falls Apache in einen bestehenden
-`covers`-Mount keine Covers schreiben kann, meldet der Container den Grund im Log und legt Covers,
-Upload-Historie und Längen-Zwischenspeicher in einem lokalen Docker-Volume ab.
+**NAS und Portainer**
 
-Für HTTPS hinter den gewohnten Reverse Proxy stellen (Caddy, Traefik, Nginx Proxy Manager …) und
-`SET_SITE_URL` auf die öffentliche Adresse setzen – die Link-Vorschauen brauchen sie.
+- Binde den Musikordner schreibgeschützt ein, z. B. `/mnt/nas/sets:/var/www/html/sets:ro`. In Portainer bezieht sich der absolute Pfad auf den Docker-Host.
+- Lass die beiden benannten Volumes für `covers` und `cover-cache` lokal. Für den Standardbetrieb brauchst du keinen eigenen `user:`-Eintrag. Apache liest die Sets als `www-data`.
+- Bei einem eingebundenen Cover-Ordner kann selbst `775` zu wenig sein, wenn Benutzer und Gruppe nicht passen. Bei fehlendem Schreibzugriff nutzt der Container `cover-cache` für Bilder, Upload-Verlauf und Laufzeiten. Der Besitzer des NAS-Ordners bleibt unverändert.
+- Prüfe bei fehlenden Bildern `docker compose logs --tail=50 set-player`. Die Meldung `Using /var/www/html/cover-cache` zeigt den Wechsel an. Ist auch dieser Ordner gesperrt, kontrolliere beide Volumes. Prüfe bei `cover: null` ausserdem, ob die Audiodatei ein Bild enthält. Bei `cover_pending: true` läuft die Verarbeitung noch.
 
-### Variante B: klassischer Webserver
+#### Docker-Image lokal bauen und testen
 
-Voraussetzungen: PHP 8.0+, ein Webserver, der statische Dateien normal ausliefert (Apache, nginx,
-Caddy …), HTTPS für App-Installation und Teilen. Optional: **FFmpeg** (`ffmpeg` + `ffprobe`) für
-eingebettete Covers und Längen von Nicht-MP3-Dateien, **PHP GD** für kompakte Vorschaubilder.
+Führe diese Befehle im entpackten Quellordner aus.
 
-1. Die Dateien in einen Ordner des Webservers kopieren, z. B. `/var/www/sets/`.
-2. Eigene Einstellungen anlegen:
-   ```bash
-   cp config.example.php config.php
-   nano config.php        # mindestens $DJ_NAME und $SITE_URL
-   ```
-3. PHP darf erzeugte Covers und Zustandsdaten schreiben (der Webserver-Benutzer heisst oft `www-data`):
-   ```bash
-   sudo chown -R www-data: covers/
-   ```
-4. Aufnahmen in `sets/` legen – fertig. Die URL des Ordners im Browser öffnen.
+```bash
+docker build -t set-player:smoke .
+sh tests/docker-smoke.sh set-player:smoke
+```
 
-> **Mit `git clone` direkt ins Web-Verzeichnis?** Dann den Ordner `.git` sperren, z. B. Apache
-> `RedirectMatch 404 /\.git` oder nginx `location ~ /\.git { deny all; }`.
-> `covers/.set-state/` am besten gleich mitsperren.
+Für den lokalen Dauerbetrieb ersetze im Compose-Dienst `image:` durch `build: .` und starte mit `docker compose up -d --build`.
+
+### Klassischer Webserver
+
+Du brauchst PHP ab 8.0 mit `ctype` und einen Webserver mit Unterstützung für HTTP-Range-Anfragen. FFmpeg und ffprobe lesen eingebettete Cover und Laufzeiten weiterer Formate. PHP GD erzeugt kompakte Vorschaubilder. Für die Installation als Web-App brauchst du HTTPS.
+
+Lade das [Quellarchiv](https://github.com/bastelpingu/set-player/archive/refs/heads/main.zip) herunter und entpacke es ausserhalb des Webverzeichnisses. Das Beispiel nutzt Debian mit `www-data`. Passe den Zielpfad an deinen Webserver an. Führe die Befehle im Quellordner aus.
+
+```bash
+web=/var/www/sets
+sudo mkdir -p "$web/sets" "$web/covers"
+sudo cp -R index.php manifest.php settings.php set_helpers.php i18n.php \
+  player.css player.js sw.js fonts icon-*.png og-set.jpg LICENSE "$web/"
+sudo chown www-data:www-data "$web/covers"
+sudo cp -n config.example.php "$web/config.php"
+sudo nano "$web/config.php"
+```
+
+Setze `$DJ_NAME` und `$SITE_URL`. Lege deine Musik in `sets/` im Zielverzeichnis und öffne die URL. Sperre im Webserver den Zugriff auf `covers/.set-state/` und deaktiviere Verzeichnislisten.
 
 ## Sets hinzufügen
 
@@ -83,7 +86,13 @@ eingebettete Covers und Längen von Nicht-MP3-Dateien, **PHP GD** für kompakte 
 | Cover | Bild mit gleichem Basisnamen: `open-air.jpg` / `.png` / `.webp`, sonst eingebettetes Artwork |
 | Link zum Teilen | Jedes Set hat einen festen Link `?set=…`, abgeleitet vom Dateinamen |
 
-Umbenennen ändert den Link: Bereits geteilte Links zeigen dann „Set nicht gefunden".
+Beim Umbenennen ändert sich der Link. Bereits geteilte Links zeigen dann «Set nicht gefunden».
+
+### Fehlendes Bild in der Chat-Vorschau
+
+Der Player zeigt das Originalbild. Für die Link-Vorschau erzeugt PHP ein eigenes JPEG mit höchstens 640 × 640 Pixeln und 180 KB im Cover-Cache. Bei einem schreibgeschützten Cache kann der Server über `?share=…` ein temporäres JPEG liefern. Lass diese Abfrage im Reverse Proxy zu. Zum Verkleinern benötigt PHP GD oder FFmpeg und bei der temporären Ausgabe ein beschreibbares temporäres Verzeichnis. Falls sich ein grosses Cover nicht verkleinern lässt, erscheint das Vorschaubild der Seite.
+
+Prüfe die URL aus `og:image` im Quelltext des geteilten Sets. Das Bild sollte über HTTPS ohne Anmeldung abrufbar sein. Bei einem Standardbild prüfe die PHP-Logs, die Rechte für `covers/` und `.share.lock` sowie GD oder FFmpeg. Kopiere nach einem Update einen frischen Link aus dem Player. [Vorgaben von WhatsApp](https://developers.facebook.com/docs/whatsapp/link-previews/)
 
 ## Konfiguration
 
@@ -94,31 +103,40 @@ gewinnt die Umgebungsvariable.
 | config.php | Docker | Standard | Bedeutung |
 |---|---|---|---|
 | `$DJ_NAME` | `SET_DJ_NAME` | `DJ Name` | Name in der Kopfzeile, als App-Name und auf dem Sperrbildschirm |
-| `$BRAND_NAME` | `SET_BRAND_NAME` | – | Optionaler „crafted by"-Chip im Footer |
+| `$BRAND_NAME` | `SET_BRAND_NAME` | `bastelpingu` | Das Logo und „GitHub“ öffnen das Projekt. „MIT-Lizenz“ führt zur Lizenzdatei. Andere Namen erscheinen ohne Link, ein leerer Wert blendet das Logo aus. |
 | `$SITE_URL` | `SET_SITE_URL` | erkannt | Öffentliche HTTPS-URL (mit `/` am Ende), für Link-Vorschauen |
 | `$LANGUAGE` | `SET_LANGUAGE` | `auto` | `auto`, `de` oder `en` |
 | `$DEFAULT_LANGUAGE` | `SET_DEFAULT_LANGUAGE` | `en` | Rückfall bei `auto`, auch für Vorschau-Dienste |
 | `$TIMEZONE` | `SET_TIMEZONE` (oder `TZ`) | `UTC` | Zeitzone für Upload-Daten, z. B. `Europe/Zurich` |
 | `$OG_IMAGE` | `SET_OG_IMAGE` | `og-set.jpg` | Vorschaubild für Startseite und Sets ohne Cover, z. B. `custom/og.jpg` |
 | `$TITLE_CASE` | `SET_TITLE_CASE` | `true` | Automatische Gross-/Kleinschreibung der Titel |
-| `$TITLE_KEEP` | `SET_TITLE_KEEP` | – | Feste Schreibweisen; Docker: `dr.vogel=Dr. Vogel,nova` |
+| `$TITLE_KEEP` | `SET_TITLE_KEEP` | – | Feste Schreibweisen in Docker, z. B. `dr.vogel=Dr. Vogel,nova` |
 | `$TITLE_UPPER` | `SET_TITLE_UPPER` | `dj,b2b,mc,vip,edm` | Wörter, die immer gross geschrieben werden |
 
 Eigene Bilder (z. B. ein persönliches Vorschaubild) gehören nach `custom/` – von git ignoriert; mit Docker als Volume einbinden.
 
 ## Sprachen
 
-Mit `$LANGUAGE = 'auto'` richtet sich der Player nach der Browsersprache und zeigt im Footer einen
+Mit `$LANGUAGE = 'auto'` richtet sich der Player nach der Browsersprache und zeigt im Kopfbereich einen
 Umschalter **DE · EN** (die Wahl wird in einem Cookie gespeichert). Alle Texte stehen in [`i18n.php`](i18n.php) –
 für eine weitere Sprache einen Block kopieren, übersetzen und das Kürzel in `SET_LANGUAGES` ergänzen.
 
 ## Aktualisieren
 
-Docker: `docker compose pull && docker compose up -d`. Klassisch: `git pull` (oder die neuen Dateien kopieren).
-Einstellungen, `custom/`, `sets/` und `covers/` bleiben unberührt. Die Oberfläche wird von einem Service Worker
-zwischengespeichert und aktualisiert sich beim nächsten Besuch, ohne ein laufendes Set zu unterbrechen.
+**Footer nach dem Update von 2.2.2** – Eine bisher leere Markenangabe blendet die Fusszeile weiterhin aus. Für das Logo und die Links zu GitHub und zur MIT-Lizenz setze in `config.php` den Wert `$BRAND_NAME = 'bastelpingu';` oder in Compose `SET_BRAND_NAME: "bastelpingu"`.
+
+**Docker** – Behalte die bestehende Compose-Datei und den Projektnamen. Bei fest eingetragener Version aktualisiere zuerst den Image-Tag. Führe im bisherigen Ordner die folgenden Befehle aus.
+
+```bash
+docker compose pull && docker compose up -d
+docker compose ps
+```
+
+Wenn du den bisherigen anonymen Cache auf das neue benannte Volume umstellst, sichere und übertrage vorher dessen Inhalt einschliesslich `.set-state/`. Docker kopiert diese Daten beim Wechsel nicht automatisch.
+
+**Klassisch** – Kopiere die oben aufgeführten Programmdateien inklusive `player.css` und `fonts/` erneut. Behalte `config.php`, `custom/`, `sets/` und `covers/`. Der Service Worker lädt die neue Oberfläche beim nächsten Besuch.
 
 ## Lizenz
 
 [MIT](LICENSE) © 2026 bastelpingu.
-Die mitgelieferten Schriften Bebas Neue und Space Mono stehen unter der [SIL Open Font License 1.1](fonts/OFL.txt).
+Die mitgelieferten Schriften Bebas Neue, Space Mono und [DM Sans](fonts/DM-Sans-OFL.txt) stehen unter der [SIL Open Font License 1.1](fonts/OFL.txt).

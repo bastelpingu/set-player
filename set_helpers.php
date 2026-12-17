@@ -239,7 +239,7 @@ function set_share_jpeg_valid(string $path): bool
     }
     $image = @getimagesize($path);
     return $image !== false && $image[2] === IMAGETYPE_JPEG
-        && min($image[0], $image[1]) >= 200 && max($image[0], $image[1]) <= 640;
+        && $image[0] >= 300 && $image[1] >= 200 && max($image[0], $image[1]) <= 640;
 }
 
 function set_share_jpeg_gd(string $source, string $target, array $info): bool
@@ -281,6 +281,65 @@ function set_share_jpeg_gd(string $source, string $target, array $info): bool
     return false;
 }
 
+function set_render_share_jpeg(string $source, string $target, array $info, float $deadline): bool
+{
+    if (set_share_jpeg_valid($source) && @copy($source, $target) && set_share_jpeg_valid($target)) {
+        return true;
+    }
+    if (set_share_jpeg_gd($source, $target, $info)) {
+        return true;
+    }
+    $binary = set_find_ffmpeg();
+    if ($binary === null) {
+        return false;
+    }
+    foreach ([5, 10, 15] as $quality) {
+        $remaining = $deadline - microtime(true);
+        if ($remaining < 0.15) {
+            break;
+        }
+        if (set_extract_cover($binary, $source, $target, min(1.2, $remaining - 0.05), $quality, true)
+            && set_share_jpeg_valid($target)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Read-only deployments can still serve a JPEG for a known set. The source is
+// resolved by the same server-side folder scan as the player, never from a URL path.
+function set_stream_share_image(string $root, string $cover): void
+{
+    $source = $root . '/' . rawurldecode((string) parse_url($cover, PHP_URL_PATH));
+    $info = @getimagesize($source);
+    $tmp = $info ? @tempnam(sys_get_temp_dir(), 'set-preview-') : false;
+    $bytes = false;
+    if ($tmp !== false) {
+        try {
+            if (set_render_share_jpeg($source, $tmp, $info, microtime(true) + 2.5)) {
+                $bytes = @file_get_contents($tmp);
+            }
+        } finally {
+            @unlink($tmp);
+        }
+    }
+    if (!$bytes) {
+        error_log('Set Player: cannot render preview. Check PHP GD or FFmpeg and the PHP temp directory.');
+        header('Cache-Control: no-store');
+        $bytes = @file_get_contents($root . '/og-set.jpg');
+    } else {
+        header('Cache-Control: public, max-age=86400');
+    }
+    if (!$bytes) {
+        http_response_code(404);
+        return;
+    }
+    header('Content-Type: image/jpeg');
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Length: ' . strlen($bytes));
+    echo $bytes;
+}
+
 function set_share_jpeg(string $source, string $relative, array $info,
     string $directory, string $url): ?array
 {
@@ -303,7 +362,8 @@ function set_share_jpeg(string $source, string $relative, array $info,
         || !is_writable($directory)) {
         return null;
     }
-    $lock = @fopen($directory . '/.extract.lock', 'c');
+    // An embedded cover extraction must not block unrelated link previews.
+    $lock = @fopen($directory . '/.share.lock', 'c');
     if ($lock === false) {
         return null;
     }
@@ -329,26 +389,7 @@ function set_share_jpeg(string $source, string $relative, array $info,
         if ($temporary === false) {
             return null;
         }
-        // Existing small JPEGs can be copied losslessly into the share cache.
-        $ok = set_share_jpeg_valid($source) && @copy($source, $temporary);
-        if (!$ok) {
-            $ok = set_share_jpeg_gd($source, $temporary, $info);
-        }
-        if (!$ok && ($binary = set_find_ffmpeg()) !== null) {
-            foreach ([5, 10, 15] as $quality) {
-                $remaining = $deadline - microtime(true);
-                if ($remaining < 0.15) {
-                    break;
-                }
-                if (set_extract_cover($binary, $source, $temporary,
-                    min(1.2, $remaining - 0.05), $quality, true)
-                    && set_share_jpeg_valid($temporary)) {
-                    $ok = true;
-                    break;
-                }
-            }
-        }
-        if ($ok && set_share_jpeg_valid($temporary)) {
+        if (set_render_share_jpeg($source, $temporary, $info, $deadline)) {
             @chmod($temporary, 0644);
             if (@rename($temporary, $path)) {
                 return $result();
@@ -367,27 +408,37 @@ function set_share_jpeg(string $source, string $relative, array $info,
 }
 
 function set_preview_image(?string $cover, string $root, string $siteUrl,
-    ?string $directory = null, string $url = 'covers', string $fallbackFile = 'og-set.jpg'): array
+    ?string $directory = null, string $url = 'covers', string $fallbackFile = 'og-set.jpg',
+    ?string $dynamicUrl = null): array
 {
-    $info = @getimagesize($root . '/' . $fallbackFile);
-    $fallback = ['url' => rtrim($siteUrl, '/') . '/' . implode('/', array_map('rawurlencode', explode('/', $fallbackFile))),
-        'type' => $info['mime'] ?? 'image/jpeg', 'width' => $info[0] ?? 1200, 'height' => $info[1] ?? 630];
-    // cover is generated locally by set_file_cover; never derived from a requested path.
+    $base = rtrim($siteUrl, '/') . '/';
+    $default = ['url' => $base . 'og-set.jpg', 'type' => 'image/jpeg', 'width' => 1200, 'height' => 630];
     $relative = $cover !== null ? rawurldecode((string) parse_url($cover, PHP_URL_PATH)) : $fallbackFile;
-    $info = @getimagesize($root . '/' . $relative);
-    if ($info === false || !isset($info['mime'])) {
-        return $fallback;
+    $source = $root . '/' . $relative;
+    $info = @getimagesize($source);
+    if ($info && isset($info['mime'])) {
+        $optimized = set_share_jpeg($source, $relative, $info, $directory ?? $root . '/covers',
+            $base . trim($url, '/'));
+        if ($optimized !== null) {
+            return $optimized;
+        }
+        // Never send a large original as the last resort. WhatsApp limits images to 600 KB.
+        $size = @filesize($source);
+        if ($size && $size < 600000 && $info[0] >= 300 && $info[0] <= 4 * $info[1]
+            && in_array($info['mime'], ['image/jpeg', 'image/png'], true)) {
+            $path = $cover ?? implode('/', array_map('rawurlencode', explode('/', $relative)));
+            return ['url' => $base . $path, 'type' => $info['mime'], 'width' => $info[0], 'height' => $info[1]];
+        }
+        if ($cover !== null && $dynamicUrl !== null
+            && ((function_exists('imagecreatefromstring') && function_exists('imagejpeg')) || set_find_ffmpeg())) {
+            error_log('Set Player: share cache unavailable. Serving a temporary JPEG. Check covers permissions and .share.lock.');
+            return ['url' => $dynamicUrl, 'type' => 'image/jpeg', 'width' => 640, 'height' => 640];
+        }
     }
-    $optimized = set_share_jpeg($root . '/' . $relative, $relative, $info,
-        $directory ?? $root . '/covers', rtrim($siteUrl, '/') . '/' . trim($url, '/'));
-    if ($optimized !== null) {
-        return $optimized;
+    if ($cover !== null) {
+        return set_preview_image(null, $root, $siteUrl, $directory, $url, $fallbackFile);
     }
-    if ($cover === null) {
-        return $fallback;
-    }
-    return ['url' => rtrim($siteUrl, '/') . '/' . $cover, 'type' => $info['mime'],
-        'width' => $info[0], 'height' => $info[1]];
+    return $default;
 }
 
 function set_find_ffmpeg(): ?string

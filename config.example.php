@@ -11,14 +11,14 @@
 /* Name shown in the header, the app name and the lock-screen controls. */
 $DJ_NAME    = 'DJ Name';
 
-/* Optional "crafted by" chip in the footer. Empty string = no chip. */
-$BRAND_NAME = '';
+/* Footer credit. "bastelpingu" links to the project. Empty string hides the credit. */
+$BRAND_NAME = 'bastelpingu';
 
 /* Public HTTPS URL of this folder, with trailing slash. Used for link previews
    (WhatsApp, Telegram, Signal …). Empty = detected from the request. */
 $SITE_URL   = '';   // e.g. 'https://sets.example.com/'
 
-/* Interface language: 'auto' (browser language + DE/EN switch in the footer), 'de' or 'en'. */
+/* Interface language: 'auto' (browser language + DE/EN switch in the header), 'de' or 'en'. */
 $LANGUAGE         = 'auto';
 /* Used with 'auto' when the browser sends no supported language (also for link previews). */
 $DEFAULT_LANGUAGE = 'en';

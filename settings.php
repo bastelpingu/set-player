@@ -9,7 +9,7 @@
 
 /* ----------------------------- defaults ----------------------------- */
 $DJ_NAME          = 'DJ Name';
-$BRAND_NAME       = '';
+$BRAND_NAME       = 'bastelpingu';
 $SITE_URL         = '';
 $LANGUAGE         = 'auto';
 $DEFAULT_LANGUAGE = 'en';

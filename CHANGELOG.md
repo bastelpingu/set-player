@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.3.7 — 2026-12-17
+
+### Player
+
+- Added a responsive turntable with full-disc artwork, a moving tonearm and a fallback record. The player respects reduced motion settings.
+- Keep the orange progress bar visible while playing, paused and seeking. Clear the buffering message when playback advances after seeking in WebKit.
+- Preview the latest set without loading audio. Shared links and listening history take priority.
+- Search by title or date, switch languages in the header and open GitHub or the MIT license from the footer. DM Sans is served locally.
+
+### Sharing and hosting
+
+- Generate compact share JPEGs without replacing the original artwork. When the cover cache is read-only, serve a temporary JPEG with GD or FFmpeg. Use the site preview if an oversized cover cannot be converted.
+- Keep preview generation independent of embedded cover extraction.
+- Preserve ownership of mounted directories. The Compose example names the fallback volume so covers and history survive container replacement.
+- Check playback ranges, embedded artwork, Open Graph images and cover storage before publishing the Docker image.
+- Updated the English and German installation guides and desktop and mobile screenshots.
+
 ## 2.2.2 — 2026-12-08
 - Docker: when Apache cannot write to a mounted covers directory (e.g. a NAS share), generated covers,
   upload history and the length cache use a local Docker volume automatically. Apache always runs

@@ -1,5 +1,5 @@
 # Builds the Docker image and publishes it to ghcr.io/bastelpingu/set-player
-# for every version tag (v2.2.0 …) and on manual start.
+# for every version tag (e.g. v2.3.7) and on manual start.
 name: Docker image
 
 on:
@@ -15,19 +15,34 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
 
-      - uses: docker/login-action@v3
+      - name: Validate Compose
+        run: docker compose -f docker-compose.yml config -q
+
+      - name: Build native test image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: set-player:smoke
+          cache-from: type=gha
+
+      - name: Test player, audio ranges and cover storage
+        run: sh tests/docker-smoke.sh set-player:smoke
+
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
@@ -35,10 +50,11 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest
           labels: |
+            org.opencontainers.image.licenses=MIT
             org.opencontainers.image.title=Set Player
-            org.opencontainers.image.description=Self-hosted web player for DJ sets
+            org.opencontainers.image.description=Self-hosted DJ set player with a vinyl interface, folder-based library and compact link previews.
 
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64

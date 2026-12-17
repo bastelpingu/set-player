@@ -1,11 +1,11 @@
-/* Set Player 2.2.2: app shell only. Audio, covers and the list API use the network directly. */
+/* Set Player 2.3.7: app shell only. Audio, covers and the list API use the network directly. */
 'use strict';
-const VERSION = '2.2.2';   // keep equal to $APP_VERSION in index.php
+const VERSION = '2.3.7';   // keep equal to $APP_VERSION in index.php
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'dj-shell-' + encodeURIComponent(ROOT.pathname) + '-';
 const CACHE = PREFIX + VERSION;
 const SHELL = new URL('./', ROOT).href;
-const ASSETS = ['player.js?v=' + VERSION,
+const ASSETS = ['player.js?v=' + VERSION, 'player.css?v=' + VERSION, 'fonts/dm-sans.woff2',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'fonts/bebas-neue-400.woff2', 'fonts/space-mono-400.woff2', 'fonts/space-mono-700.woff2'].map(function (path) {
   return new URL(path, ROOT).href;
@@ -28,7 +28,7 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== ROOT.origin || url.searchParams.has('list')
+  if (request.method !== 'GET' || url.origin !== ROOT.origin || url.searchParams.has('list') || url.searchParams.has('share')
       || url.pathname.indexOf(new URL('sets/', ROOT).pathname) === 0
       || url.pathname.indexOf(new URL('covers/', ROOT).pathname) === 0) return;
   const isShell = request.mode === 'navigate' &&

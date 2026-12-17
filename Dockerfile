@@ -14,9 +14,11 @@ COPY docker/php.ini /usr/local/etc/php/conf.d/set-player.ini
 COPY docker/entrypoint.sh /usr/local/bin/set-player-entrypoint
 RUN chmod +x /usr/local/bin/set-player-entrypoint
 
-COPY . /var/www/html/
-RUN rm -rf /var/www/html/docker /var/www/html/Dockerfile \
- && mkdir -p /var/www/html/sets /var/www/html/covers /var/www/html/custom /var/www/html/cover-cache \
+# Only ship the runtime. Never copy local configs, recordings or deployment files.
+COPY index.php settings.php i18n.php set_helpers.php manifest.php player.css player.js sw.js \
+     icon-192.png icon-512.png icon-maskable-512.png og-set.jpg LICENSE /var/www/html/
+COPY fonts/ /var/www/html/fonts/
+RUN mkdir -p /var/www/html/sets /var/www/html/covers /var/www/html/custom /var/www/html/cover-cache \
  && chown www-data:www-data /var/www/html/covers /var/www/html/cover-cache
 
 VOLUME ["/var/www/html/cover-cache"]

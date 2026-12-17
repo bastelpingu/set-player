@@ -6,5 +6,10 @@ covers/*
 custom
 config.php
 *.md
-docker-compose.yml
+docker-compose*.yml
+compose*.yaml
+tests
+cover-cache
+.env
+.env*
 .dockerignore

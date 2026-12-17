@@ -1,5 +1,8 @@
 # Your settings and assets — never committed
 /config.php
+/.env
+/.env.*
+/cover-cache/
 /custom/
 
 # Audio, generated covers and runtime state
